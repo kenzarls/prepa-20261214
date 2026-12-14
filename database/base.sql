@@ -101,7 +101,8 @@ INSERT INTO panne (id, id_moto, date_debut, date_fin, motif) VALUES
 -- À partir du 10 novembre : modification à 10% et 30%
 INSERT INTO taux_salaire (id, taux_bas, taux_haut, date_effet) VALUES
 (1, 8.00, 25.00, '2026-11-01'),
-(2, 10.00, 30.00, '2026-11-10');
+(2, 10.00, 30.00, '2026-11-10'),
+(3, 12.00, 35.00, '2026-12-14');
 
 
 -- liste par jour des motos et du livreur correspendant (avec km effectuer)
