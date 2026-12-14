@@ -157,3 +157,29 @@ WHERE NOT EXISTS (
       AND (p.date_fin >= '2026-11-05' OR p.date_fin IS NULL)
 )
 ORDER BY m.id;
+
+SELECT
+    m.id AS id_moto,
+    '2026-11' AS mois,
+    COALESCE(SUM(
+        CAST(
+            julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
+            julianday(MAX(p.date_debut, '2026-11-01')) + 1
+        AS INTEGER)
+    ), 0) AS jours_panne,
+    ROUND(
+        COALESCE(SUM(
+            CAST(
+                julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
+                julianday(MAX(p.date_debut, '2026-11-01')) + 1
+            AS INTEGER)
+        ), 0) * 100.0 / 25,
+    2) AS taux_panne_pourcent
+FROM moto m
+LEFT JOIN panne p
+    ON p.id_moto = m.id
+    AND p.date_debut <= '2026-11-30'
+    AND (p.date_fin >= '2026-11-01' OR p.date_fin IS NULL)
+GROUP BY m.id, m.immatriculation
+ORDER BY m.id;
+
