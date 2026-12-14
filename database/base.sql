@@ -144,3 +144,16 @@ JOIN livreur l ON t.id_livreur = l.id
 JOIN trajet tr ON t.id_trajet = tr.id
 GROUP BY DATE(t.date_heure_debut), m.id , l.id, l.nom
 ORDER BY jour, m.id;
+
+SELECT
+    m.id,
+    m.versement_minimum
+FROM moto m
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM panne p
+    WHERE p.id_moto = m.id
+      AND p.date_debut <= '2026-11-05'
+      AND (p.date_fin >= '2026-11-05' OR p.date_fin IS NULL)
+)
+ORDER BY m.id;
