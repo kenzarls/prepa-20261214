@@ -55,12 +55,16 @@ INSERT INTO moto (id, versement_minimum) VALUES
 (1, 50000),
 (2, 60000),
 (3, 45000);
+(4, 55000);
+
 
 -- 2. Livreurs
 INSERT INTO livreur (id, nom) VALUES
 (1, 'Rakoto'),
 (2, 'Rabe'),
 (3, 'Rasoa');
+(4, 'Jean');
+
 
 -- 3. Trajets prédéfinis (dépôt de départ, zone d'arrivée, distance en km)
 INSERT INTO trajet (id, depart, arrive, distance_km) VALUES
@@ -178,3 +182,41 @@ WHERE (t.montant_recette - t.montant_carburant) = (
     WHERE DATE(t2.date_heure_debut) = DATE(t.date_heure_debut)
 )
 ORDER BY jour, t.id;
+
+SELECT
+    m.id,
+    m.versement_minimum
+FROM moto m
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM panne p
+    WHERE p.id_moto = m.id
+      AND p.date_debut <= '2026-11-05'
+      AND (p.date_fin >= '2026-11-05' OR p.date_fin IS NULL)
+)
+ORDER BY m.id;
+
+SELECT
+    m.id AS id_moto,
+    '2026-11' AS mois,
+    COALESCE(SUM(
+        CAST(
+            julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
+            julianday(MAX(p.date_debut, '2026-11-01')) + 1
+        AS INTEGER)
+    ), 0) AS jours_panne,
+    ROUND(
+        COALESCE(SUM(
+            CAST(
+                julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
+                julianday(MAX(p.date_debut, '2026-11-01')) + 1
+            AS INTEGER)
+        ), 0) * 100.0 / 25,
+    2) AS taux_panne_pourcent
+FROM moto m
+LEFT JOIN panne p
+    ON p.id_moto = m.id
+    AND p.date_debut <= '2026-11-30'
+    AND (p.date_fin >= '2026-11-01' OR p.date_fin IS NULL)
+GROUP BY m.id, m.immatriculation
+ORDER BY m.id;
