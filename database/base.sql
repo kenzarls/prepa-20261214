@@ -68,6 +68,7 @@ INSERT INTO trajet (id, depart, arrive, distance_km) VALUES
 (2, 'Depot Analakely', 'Tanjombato', 7.0),
 (3, 'Depot Ankorondrano', 'Itaosy', 11.2),
 (4, 'Depot Ankorondrano', 'Ambohidratrimo', 16.0);
+(5, 'Depot Ankorondrano', 'Ivato', 18.0);
 
 -- 4. Tournées (sur plusieurs jours)
 INSERT INTO tournee (id, id_moto, id_livreur, id_trajet, date_heure_debut, date_heure_fin, montant_recette, montant_carburant) VALUES
