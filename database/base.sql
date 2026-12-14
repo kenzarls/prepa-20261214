@@ -50,20 +50,17 @@ CREATE TABLE taux_salaire (
 -- Active les clés étrangères en SQLite
 PRAGMA foreign_keys = ON;
 
--- 1. Motos (avec immatriculation et versement minimum journalier)
-INSERT INTO moto (id, immatriculation, versement_minimum) VALUES
-(1, '1234 TAA', 50000),
-(2, '5678 TAB', 60000),
-(3, '9012 TAC', 45000);
-(4, '8026 TBM', 55000);
-
+-- 1. Motos (versement minimum journalier)
+INSERT INTO moto (id, versement_minimum) VALUES
+(1, 50000),
+(2, 60000),
+(3, 45000);
 
 -- 2. Livreurs
 INSERT INTO livreur (id, nom) VALUES
 (1, 'Rakoto'),
 (2, 'Rabe'),
 (3, 'Rasoa');
-(4, 'Jean');
 
 -- 3. Trajets prédéfinis (dépôt de départ, zone d'arrivée, distance en km)
 INSERT INTO trajet (id, depart, arrive, distance_km) VALUES
@@ -71,7 +68,6 @@ INSERT INTO trajet (id, depart, arrive, distance_km) VALUES
 (2, 'Depot Analakely', 'Tanjombato', 7.0),
 (3, 'Depot Ankorondrano', 'Itaosy', 11.2),
 (4, 'Depot Ankorondrano', 'Ambohidratrimo', 16.0);
-(5, 'Depot Ankorondrano', 'Ivato', 18.0);
 
 -- 4. Tournées (sur plusieurs jours)
 INSERT INTO tournee (id, id_moto, id_livreur, id_trajet, date_heure_debut, date_heure_fin, montant_recette, montant_carburant) VALUES
@@ -105,8 +101,7 @@ INSERT INTO panne (id, id_moto, date_debut, date_fin, motif) VALUES
 -- À partir du 10 novembre : modification à 10% et 30%
 INSERT INTO taux_salaire (id, taux_bas, taux_haut, date_effet) VALUES
 (1, 8.00, 25.00, '2026-11-01'),
-(2, 10.00, 30.00, '2026-11-10'),
-(3, 12.00, 35.00, '2026-12-14');
+(2, 10.00, 30.00, '2026-11-10');
 
 
 -- liste par jour des motos et du livreur correspendant (avec km effectuer)
@@ -148,41 +143,38 @@ JOIN trajet tr ON t.id_trajet = tr.id
 GROUP BY DATE(t.date_heure_debut), m.id , l.id, l.nom
 ORDER BY jour, m.id;
 
-SELECT
-    m.id,
-    m.versement_minimum
-FROM moto m
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM panne p
-    WHERE p.id_moto = m.id
-      AND p.date_debut <= '2026-11-05'
-      AND (p.date_fin >= '2026-11-05' OR p.date_fin IS NULL)
-)
-ORDER BY m.id;
-
+-- total du montant benefice par moto
 SELECT
     m.id AS id_moto,
-    '2026-11' AS mois,
-    COALESCE(SUM(
-        CAST(
-            julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
-            julianday(MAX(p.date_debut, '2026-11-01')) + 1
-        AS INTEGER)
-    ), 0) AS jours_panne,
-    ROUND(
-        COALESCE(SUM(
-            CAST(
-                julianday(MIN(COALESCE(p.date_fin, '2026-11-30'), '2026-11-30')) -
-                julianday(MAX(p.date_debut, '2026-11-01')) + 1
-            AS INTEGER)
-        ), 0) * 100.0 / 25,
-    2) AS taux_panne_pourcent
+    SUM(t.montant_recette - t.montant_carburant) AS total_benefice
 FROM moto m
-LEFT JOIN panne p
-    ON p.id_moto = m.id
-    AND p.date_debut <= '2026-11-30'
-    AND (p.date_fin >= '2026-11-01' OR p.date_fin IS NULL)
-GROUP BY m.id, m.immatriculation
+LEFT JOIN tournee t ON m.id = t.id_moto
+GROUP BY m.id
 ORDER BY m.id;
 
+-- total du montant benefice par jour
+SELECT
+    DATE(t.date_heure_debut) AS jour,
+    SUM(t.montant_recette - t.montant_carburant) AS total_benefice_jour
+FROM tournee t
+GROUP BY DATE(t.date_heure_debut)
+ORDER BY jour;
+
+-- Affiche les tournees les plus rentable par jour
+SELECT
+    DATE(t.date_heure_debut) AS jour,
+    t.id AS id_tournee,
+    l.nom AS livreur,
+    tr.depart AS depart,
+    tr.arrive AS arrive,
+    (t.montant_recette - t.montant_carburant) AS benefice
+FROM tournee t
+JOIN moto m ON t.id_moto = m.id
+JOIN livreur l ON t.id_livreur = l.id
+JOIN trajet tr ON t.id_trajet = tr.id
+WHERE (t.montant_recette - t.montant_carburant) = (
+    SELECT MAX(t2.montant_recette - t2.montant_carburant)
+    FROM tournee t2
+    WHERE DATE(t2.date_heure_debut) = DATE(t.date_heure_debut)
+)
+ORDER BY jour, t.id;
