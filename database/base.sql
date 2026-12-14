@@ -55,12 +55,15 @@ INSERT INTO moto (id, immatriculation, versement_minimum) VALUES
 (1, '1234 TAA', 50000),
 (2, '5678 TAB', 60000),
 (3, '9012 TAC', 45000);
+(4, '8026 TBM', 55000);
+
 
 -- 2. Livreurs
 INSERT INTO livreur (id, nom) VALUES
 (1, 'Rakoto'),
 (2, 'Rabe'),
 (3, 'Rasoa');
+(4, 'Jean');
 
 -- 3. Trajets prédéfinis (dépôt de départ, zone d'arrivée, distance en km)
 INSERT INTO trajet (id, depart, arrive, distance_km) VALUES
